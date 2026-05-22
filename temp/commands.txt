@@ -1,0 +1,41 @@
+Build image -
+docker build -f Dockerfile.naive -t rag-naive .
+
+docker build -f Dockerfile -t rag-multi .
+docker build -t rag-multi .
+
+Run, Verify it works -
+docker run --rm -p 8000:8000 --env-file .env rag-naive
+docker run --rm -p 8000:8000 --env-file .env rag-multi
+
+Or -
+docker compose up
+
+Or after changing -
+docker compose up --build
+
+
+Check size -
+docker images rag-naive
+
+Build + time
+Measure-Command { docker build -f Dockerfile.naive -t rag-naive . }
+
+Build + time + logging output
+$t = [System.Diagnostics.Stopwatch]::StartNew(); docker build -t rag-multi .; $t.Stop(); Write-Host "Build time: $($t.Elapsed.TotalSeconds)s"
+
+Cols start for rag-multi -
+$t = [System.Diagnostics.Stopwatch]::StartNew()
+do { Start-Sleep -Milliseconds 200; $r = try { Invoke-RestMethod http://localhost:8000/health } catch { $null } } while ($r.status -ne "ok")
+$t.Stop()
+Write-Host "Cold start: $($t.Elapsed.TotalSeconds)s"
+
+
+
+
+Column 1	Column 2	Column 3
+Метрика	Naive	Multi-stage
+Image size   1.88GB 334MB
+Build time  37s  38s	
+Rebuild after code change time   25s 2.3s
+Cold start (до /health=ok)  ~5.5s   ~5.5s
